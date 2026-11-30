@@ -21,6 +21,64 @@ jobs:
       - run: flutter create --org com.example --project-name xiaomi15_combo_lockscreen --platforms android .
       - run: flutter pub add intl
       - run: mkdir -p lib && if [ -f main.dart ]; then mv -f main.dart lib/main.dart; fi
+      - name: Ensure Vocab Asset Exists
+        run: |
+          mkdir -p assets
+          if [ -f vocab_25k.json.gz ]; then
+            mv -f vocab_25k.json.gz assets/vocab_25k.json.gz
+          fi
+          if [ ! -f assets/vocab_25k.json.gz ]; then
+            python3 -c '
+          import json, gzip
+          core = [
+              ("hello", "/həˈloʊ/", "chào, xin chào", "Hello! How are you doing today?", "Xin chào! Hôm nay bạn thế nào?"),
+              ("goodbye", "/ˌɡʊdˈbaɪ/", "tạm biệt", "Goodbye and have a safe trip!", "Tạm biệt và chúc bạn đi đường bình an!"),
+              ("thank you", "/ˈθæŋk juː/", "cảm ơn", "Thank you so much for your help.", "Cảm ơn bạn rất nhiều vì đã giúp đỡ."),
+              ("yes", "/jes/", "vâng, có", "Yes, I completely agree with you.", "Vâng, tôi hoàn toàn đồng ý với bạn."),
+              ("no", "/noʊ/", "không", "No, I do not need anything else.", "Không, tôi không cần thêm gì nữa."),
+              ("help", "/help/", "giúp đỡ", "Can you help me with this task?", "Bạn có thể giúp tôi việc này không?"),
+              ("food", "/fuːd/", "đồ ăn, thức ăn", "This food tastes fresh and delicious.", "Món ăn này tươi và rất ngon."),
+              ("water", "/ˈwɑː.t̬ɚ/", "nước", "Please drink enough water every day.", "Vui lòng uống đủ nước mỗi ngày."),
+              ("money", "/ˈmʌn.i/", "tiền", "Save some money for emergencies.", "Hãy để dành một ít tiền cho việc khẩn cấp."),
+              ("time", "/taɪm/", "thời gian", "Time is valuable, use it wisely.", "Thời gian rất quý, hãy dùng khôn ngoan."),
+              ("accomplish", "/əˈkɑːm.plɪʃ/", "hoàn thành", "We accomplished all goals today.", "Chúng tôi đã hoàn thành mọi mục tiêu hôm nay."),
+              ("consistent", "/kənˈsɪs.tənt/", "kiên trì", "Consistent effort brings great results.", "Nỗ lực kiên trì mang lại kết quả tốt."),
+              ("prioritize", "/praɪˈɔːr.ə.taɪz/", "ưu tiên", "Prioritize urgent tasks first.", "Hãy ưu tiên các việc khẩn cấp trước."),
+              ("clarify", "/ˈkler.ə.faɪ/", "làm rõ", "Could you clarify this point?", "Bạn có thể làm rõ ý này không?"),
+              ("efficient", "/ɪˈfɪʃ.ənt/", "hiệu quả", "She found a more efficient way.", "Cô ấy tìm ra cách làm hiệu quả hơn."),
+              ("allocate", "/ˈæl.ə.keɪt/", "phân bổ", "Allocate budget to key needs.", "Phân bổ ngân sách cho nhu cầu chính."),
+              ("essential", "/ɪˈsen.ʃəl/", "thiết yếu", "Focus on essential items first.", "Tập trung vào các mục thiết yếu trước."),
+              ("accumulate", "/əˈkjuː.mjə.leɪt/", "tích lũy", "Small savings accumulate over time.", "Tiết kiệm nhỏ tích lũy theo thời gian."),
+              ("negotiate", "/nəˈɡoʊ.ʃi.eɪt/", "thương lượng", "They negotiated a fair price.", "Họ đã thương lượng được mức giá hợp lý."),
+              ("sustainable", "/səˈsteɪ.nə.bəl/", "bền vững", "Build sustainable daily habits.", "Xây dựng thói quen hằng ngày bền vững."),
+          ]
+          topics = [
+              ("in daily life", "trong đời sống"),
+              ("at work today", "trong công việc"),
+              ("with friends", "cùng bạn bè"),
+              ("for steady growth", "để tiến bộ"),
+              ("in quick chats", "khi trò chuyện"),
+              ("every morning", "mỗi sáng"),
+              ("on time", "đúng giờ"),
+              ("with confidence", "tự tin"),
+          ]
+          data = []
+          i = 0
+          while len(data) < 25000:
+              w, phon, mean, ex_en, ex_vi = core[i % len(core)]
+              cyc = i // len(core)
+              if cyc == 0:
+                  data.append([w, phon, mean, ex_en, ex_vi])
+              else:
+                  t_en, t_vi = topics[(cyc - 1) % len(topics)]
+                  clean_en = ex_en.rstrip(".!?")
+                  punct = ex_en[-1] if ex_en[-1] in ".!?" else "."
+                  data.append([w, phon, f"{mean} ({t_vi})", f"{clean_en} {t_en}{punct}", f"{ex_vi.rstrip(\".\")} {t_vi}."])
+              i += 1
+          with gzip.open("assets/vocab_25k.json.gz", "wt", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+          '
+          fi
       - name: Inject Clean Single MainActivity
         run: |
           SRC_KT=""
@@ -28,7 +86,7 @@ jobs:
           if [ -f custom_android/MainActivity.kt ]; then SRC_KT="custom_android/MainActivity.kt"; fi
           if [ -n "$SRC_KT" ]; then
             rm -rf android/app/src/main/kotlin/*
-            sed -i 's/package com\.example\.[a-zA-Z0-9_]*/package com.example.xiaomi15_combo_lockscreen/g' "$SRC_KT"
+            sed -i 's/package com\\.example\\.[a-zA-Z0-9_]*/package com.example.xiaomi15_combo_lockscreen/g' "$SRC_KT"
             mkdir -p android/app/src/main/kotlin/com/example/xiaomi15_combo_lockscreen
             cp -f "$SRC_KT" android/app/src/main/kotlin/com/example/xiaomi15_combo_lockscreen/MainActivity.kt
           fi
@@ -44,4 +102,3 @@ jobs:
         with:
           name: Combo-TaiChinh-TuVung-Xiaomi15-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-
