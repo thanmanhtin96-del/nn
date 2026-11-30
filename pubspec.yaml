@@ -1,0 +1,22 @@
+name: xiaomi15_combo_lockscreen
+description: App gop dong thoi ca bang Chi Tieu Ca Nhan va bang Tu Vung + Mau Cau len man hinh khoa Xiaomi 15 tren cung mot hinh nen.
+publish_to: 'none'
+version: 3.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/vocab_25k.json.gz
